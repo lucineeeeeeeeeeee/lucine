@@ -1,0 +1,142 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  name          String?
+  studentId     String?        @unique
+  password      String
+  avatar        String?
+  role          String         @default("STUDENT")
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  interests     String         @default("[]")
+  skills        String         @default("[]")
+  weeklyHours   Int?
+  goals         String?
+  major         String?
+  grade         String?
+  applications  Application[]
+  managedClubs  Club[]         @relation("ClubManager")
+  favorites     Favorite[]
+  notifications Notification[]
+  reviews       Review[]
+}
+
+model Club {
+  id              String        @id @default(cuid())
+  name            String
+  slug            String        @unique
+  description     String?
+  logo            String?
+  coverImage      String?
+  videoUrl        String?
+  category        String
+  tags            String        @default("[]")
+  weeklyFrequency Int
+  requiredSkills  String        @default("[]")
+  avgWeeklyHours  Float         @default(0)
+  retentionRate   Float         @default(0)
+  memberCount     Int           @default(0)
+  isRecruiting    Boolean       @default(false)
+  recruitForm     String?       @default("null")
+  managerId       String
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  applications    Application[]
+  manager         User          @relation("ClubManager", fields: [managerId], references: [id])
+  events          ClubEvent[]
+  departments     Department[]
+  favorites       Favorite[]
+  reviews         Review[]
+}
+
+model Department {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+  clubId      String
+  club        Club    @relation(fields: [clubId], references: [id], onDelete: Cascade)
+}
+
+model Application {
+  id            String    @id @default(cuid())
+  userId        String
+  clubId        String
+  status        String    @default("PENDING")
+  formData      String?   @default("null")
+  interviewTime DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  club          Club      @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clubId])
+}
+
+model Review {
+  id          String   @id @default(cuid())
+  userId      String
+  clubId      String
+  rating      Int
+  content     String?
+  tags        String   @default("[]")
+  isAnonymous Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  club        Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clubId])
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  clubId    String
+  createdAt DateTime @default(now())
+  club      Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clubId])
+}
+
+model ClubEvent {
+  id          String   @id @default(cuid())
+  clubId      String
+  title       String
+  description String?
+  startTime   DateTime
+  endTime     DateTime
+  location    String?
+  maxCapacity Int?
+  registered  Int      @default(0)
+  createdAt   DateTime @default(now())
+  club        Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  content   String
+  isRead    Boolean  @default(false)
+  data      String?  @default("null")
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UserBehavior {
+  id        String   @id @default(cuid())
+  userId    String
+  clubId    String
+  action    String
+  createdAt DateTime @default(now())
+}
